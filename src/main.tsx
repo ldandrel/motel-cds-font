@@ -9,6 +9,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <CDS
       ecrit
+      canal={1}
       footer={
         <>
           <Decompte duree={30} onFin={() => console.log("fin du décompte")} /> 

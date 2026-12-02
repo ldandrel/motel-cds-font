@@ -11,3 +11,4 @@ export { default as PadLyre } from "./PadLyre";
 export { default as LyreColor } from "./LyreColor";
 export type { CouleurLyre } from "./LyreColor";
 export { default as Smoke } from "./Smoke";
+export { default as BarreStatut } from "./BarreStatut";

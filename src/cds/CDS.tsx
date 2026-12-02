@@ -3,6 +3,7 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 import cielFlou from "../assets/ciel_flou.jpg";
+import BarreStatut from "./BarreStatut";
 import Ecrit from "./Ecrit";
 import { creme, drift, nuit, police } from "./style";
 
@@ -11,9 +12,10 @@ type Props = {
   footer?: ReactNode;
   ecrit?: boolean;
   imageFond?: string;
+  canal?: number;
 };
 
-export default function CDS({ children, footer, ecrit = false, imageFond = cielFlou }: Props) {
+export default function CDS({ children, footer, ecrit = false, imageFond = cielFlou, canal }: Props) {
   return (
     <Box
       sx={{
@@ -47,13 +49,15 @@ export default function CDS({ children, footer, ecrit = false, imageFond = cielF
         }}
       />
 
+      {canal !== undefined && <BarreStatut canal={canal} />}
+
       {/* header */}
       <Box
         component="header"
         sx={{
           position: "relative",
           flex: "none",
-          p: "calc(env(safe-area-inset-top) + 20px) 22px 14px",
+          p: canal !== undefined ? "16px 22px 14px" : "calc(env(safe-area-inset-top) + 20px) 22px 14px",
           display: "flex",
           alignItems: "center",
           gap: "12px",

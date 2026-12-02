@@ -95,7 +95,7 @@ function Chat() {
   };
 
   return (
-    <CDS ecrit={ecrit} footer={!ecrit && <Fragment key={etape}>{ETAPES[etape].footer(suivant)}</Fragment>}>
+    <CDS ecrit={ecrit} canal={1} footer={!ecrit && <Fragment key={etape}>{ETAPES[etape].footer(suivant)}</Fragment>}>
       {messages.map((m, i) =>
         m.de === "ask" ? (
           <BulleAsk key={i} texte={m.texte!} />
