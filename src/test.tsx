@@ -2,70 +2,45 @@ import { Fragment, StrictMode, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./fonts.css";
-import { BoutonReponse, BulleImage, BulleAsk, BulleAnswer, ButtonNext, CDS, Decompte, InputAnswer, LyreColor, Onboarding, PadLyre, Smoke } from "./cds";
-import type { CouleurLyre } from "./cds";
+import { BoutonReponse, BulleAsk, BulleAnswer, ButtonNext, CDS, Onboarding } from "./cds";
 
-const MEDIA_URL = "https://lm-bucket-theatre.s3.eu-central-1.amazonaws.com/intercal/";
-
-type Message = { de: "ask" | "answer" | "image"; texte?: string; image?: string };
+type Message = { de: "ask" | "answer"; texte: string };
 type Suivant = (reponse?: string) => void;
-type Etape = { messages: Message[]; footer: (suivant: Suivant) => ReactNode };
+type Etape = { messages: string[]; footer: (suivant: Suivant) => ReactNode };
 
-function ChoixCouleur({ suivant }: { suivant: Suivant }) {
-  const [couleur, setCouleur] = useState<CouleurLyre | null>(null);
-  return (
-    <>
-      <LyreColor onChange={setCouleur} />
-      <ButtonNext emoji="✅" disabled={!couleur} onClick={() => suivant(`Je choisis le ${couleur}`)} />
-    </>
-  );
-}
-
-function Lumiere({ suivant }: { suivant: Suivant }) {
-  const [bouge, setBouge] = useState(false);
-  return (
-    <>
-      <PadLyre onChange={() => setBouge(true)} />
-      <ButtonNext emoji="✅" disabled={!bouge} onClick={() => suivant("C'est bon, elle éclaire la scène")} />
-    </>
-  );
-}
+// pas de navigator.vibrate sur iPhone
+const vibre = "vibrate" in navigator;
 
 const ETAPES: Etape[] = [
   {
-    messages: [{ de: "ask", texte: "Bienvenue au Motel des destins croisés ! 🔑 🧳" }],
+    messages: [
+      "Coucou ! 👋 Durant le spectacle, on te confiera un téléphone. Ce téléphone, ce sera moi : la Clé des songes.",
+      "En attendant, tu peux t'entraîner ici, sur ton propre téléphone.",
+      "Pour me répondre et voir la suite, appuie en bas de l'écran. Je t'attends ! 👇",
+    ],
+    footer: (suivant) => <BoutonReponse texte="Coucou !" onClick={() => suivant("Coucou !")} />,
+  },
+  {
+    messages: [
+      "Je te parlerai par message, comme celui-ci.",
+      vibre
+        ? "Et à chaque nouveau message, le téléphone vibrera. Le tien vient de vibrer, tu l'as senti ? 📳"
+        : "Et à chaque nouveau message, le téléphone vibrera. 📳",
+    ],
+    footer: (suivant) => {
+      const texte = vibre ? "Oui, je l'ai senti vibrer" : "D'accord";
+      return <BoutonReponse texte={texte} onClick={() => suivant(texte)} />;
+    },
+  },
+  {
+    messages: ["Parfois, je te demanderai juste d'appuyer sur ce bouton rond pour continuer. Essaie !"],
     footer: (suivant) => <ButtonNext onClick={() => suivant("👍")} />,
   },
   {
     messages: [
-      { de: "image", image: "fil blanc vert.jpg", texte: "Accède aux chambres en suivant le fil au sol." },
+      "Pendant le spectacle, garde-moi toujours autour du cou. Inutile de me fixer : regarde-moi seulement quand je vibre.",
+      "À très vite au Motel. Fais de beaux rêves 🌙",
     ],
-    footer: (suivant) => (
-      <BoutonReponse texte="Je suis devant la porte" onClick={() => suivant("Je suis devant la porte")} />
-    ),
-  },
-  {
-    messages: [{ de: "ask", texte: "Avant d'ouvrir, dis-moi : de quoi as-tu rêvé cette nuit ?" }],
-    footer: (suivant) => <InputAnswer onSend={suivant} />,
-  },
-  {
-    messages: [{ de: "ask", texte: "Ferme les yeux. Tu as dix secondes pour t'en souvenir." }],
-    footer: (suivant) => <Decompte duree={10} onFin={() => suivant()} />,
-  },
-  {
-    messages: [{ de: "ask", texte: "Choisis la couleur de la lumière." }],
-    footer: (suivant) => <ChoixCouleur suivant={suivant} />,
-  },
-  {
-    messages: [{ de: "ask", texte: "Maintenant, guide-la jusqu'à la scène." }],
-    footer: (suivant) => <Lumiere suivant={suivant} />,
-  },
-  {
-    messages: [{ de: "ask", texte: "Il manque un peu de brume…" }],
-    footer: (suivant) => <Smoke onClick={() => setTimeout(() => suivant(), 3000)} />,
-  },
-  {
-    messages: [{ de: "ask", texte: "Merci. La clef est à toi. 🔑" }],
     footer: () => <ButtonNext emoji="↺" onClick={() => location.reload()} />,
   },
 ];
@@ -81,11 +56,19 @@ function Chat() {
   const [ecrit, setEcrit] = useState(true);
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      setMessages((m) => [...m, ...ETAPES[etape].messages]);
-      setEcrit(false);
-    }, 1400);
-    return () => clearTimeout(t);
+    const textes = ETAPES[etape].messages;
+    const timers: number[] = [];
+    textes.forEach((texte, i) => {
+      const delai = 600 + i * 1200;
+      timers.push(
+        setTimeout(() => {
+          setMessages((m) => [...m, { de: "ask", texte }]);
+          if (i === textes.length - 1) setEcrit(false);
+          navigator.vibrate?.([200, 100, 200]);
+        }, delai),
+      );
+    });
+    return () => timers.forEach(clearTimeout);
   }, [etape]);
 
   const suivant: Suivant = (reponse) => {
@@ -97,13 +80,7 @@ function Chat() {
   return (
     <CDS ecrit={ecrit} canal={1} footer={!ecrit && <Fragment key={etape}>{ETAPES[etape].footer(suivant)}</Fragment>}>
       {messages.map((m, i) =>
-        m.de === "ask" ? (
-          <BulleAsk key={i} texte={m.texte!} />
-        ) : m.de === "answer" ? (
-          <BulleAnswer key={i} texte={m.texte!} />
-        ) : (
-          <BulleImage key={i} image={MEDIA_URL + encodeURIComponent(m.image!)} texte={m.texte} />
-        ),
+        m.de === "ask" ? <BulleAsk key={i} texte={m.texte} /> : <BulleAnswer key={i} texte={m.texte} />,
       )}
     </CDS>
   );
